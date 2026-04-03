@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="slides-format" content="viewport">
+    <title>The Hidden Cost of Running a Small Business</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+        @theme {
+            --color-bg: #0B3B3C;
+            --color-bg-deep: #071f20;
+            --color-surface: #0e4a4b;
+            --color-text: #FCFaf7;
+            --color-text-secondary: #e0dbd4;
+            --color-text-muted: #a89e93;
+            --color-accent-1: #C06A3D;
+            --color-accent-2: #e8956a;
+            --color-accent-3: #FCFaf7;
+            --color-glass-bg: rgba(255,255,255,0.06);
+            --color-glass-border: rgba(255,255,255,0.10);
+            --color-vignette: rgba(0,0,0,0.35);
+            --font-display: 'Montserrat', sans-serif;
+            --font-body: 'Montserrat', sans-serif;
+        }
+    </style>
+    <style>
+        :root {
+            --color-bg: #0B3B3C;
+            --color-text: #FCFaf7;
+            --glow-color-rgb: 192,106,61;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { background: var(--color-bg); margin: 0; }
+        body { font-family: 'Montserrat', sans-serif; color: var(--color-text); overflow: hidden; height: 100vh; width: 100vw; }
+        .deck { width: 100vw; height: 100vh; position: relative; }
+        .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.95); transition: opacity 0.7s ease, transform 0.7s ease; pointer-events: none; overflow: hidden; }
+        .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+        .slide > .content { position: relative; z-index: 2; width: 100%; max-width: 1100px; padding: clamp(1.5rem, 3vw, 3rem); }
+        .nav-controls { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; z-index: 100; background: rgba(11,59,60,0.7); backdrop-filter: blur(12px); padding: 8px 20px; border-radius: 40px; border: 1px solid rgba(255,255,255,0.10); }
+        .nav-btn { width: 36px; height: 36px; border: none; background: rgba(192,106,61,0.2); color: #C06A3D; border-radius: 50%; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.3s; }
+        .nav-btn:hover { background: rgba(192,106,61,0.4); }
+        .slide-dots { display: flex; gap: 7px; }
+        .slide-dots .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.2); cursor: pointer; transition: background 0.3s, transform 0.3s; }
+        .slide-dots .dot.active { background: #C06A3D; transform: scale(1.3); }
+        .slide-counter { font-size: 0.75rem; color: rgba(252,250,247,0.5); min-width: 36px; text-align: center; font-family: 'Montserrat', sans-serif; }
+        .reveal { opacity: 0; transform: translateY(20px); }
+
+        @keyframes float-slow { 0% { transform: translate(0,0) scale(1); } 25% { transform: translate(60px,-50px) scale(1.12); } 50% { transform: translate(-40px,40px) scale(0.9); } 75% { transform: translate(50px,20px) scale(1.08); } 100% { transform: translate(0,0) scale(1); } }
+        @keyframes float-drift { 0% { transform: translate(0,0) scale(1) rotate(0deg); } 33% { transform: translate(-50px,-60px) scale(1.15) rotate(3deg); } 66% { transform: translate(40px,30px) scale(0.88) rotate(-2deg); } 100% { transform: translate(0,0) scale(1) rotate(0deg); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+        @keyframes glow-pulse { 0%,100% { text-shadow: 0 0 20px rgba(192,106,61,0.5), 0 0 40px rgba(192,106,61,0.2); } 50% { text-shadow: 0 0 30px rgba(192,106,61,0.8), 0 0 60px rgba(192,106,61,0.3); } }
+        .gradient-mesh { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); animation: float-slow 10s ease-in-out infinite; }
+        .blob:nth-child(2) { animation: float-drift 14s ease-in-out infinite; }
+        .blob:nth-child(3) { animation: float-slow 18s ease-in-out infinite reverse; }
+        .slide::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-repeat:repeat; background-size:256px 256px; opacity:0.03; mix-blend-mode:overlay; }
+        .slide::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.35) 100%); }
+        .text-glow { text-shadow: 0 0 20px rgba(192,106,61,0.5), 0 0 40px rgba(192,106,61,0.2); }
+        .stat-glow { text-shadow: 0 0 30px rgba(192,106,61,0.6), 0 0 60px rgba(192,106,61,0.25); animation: glow-pulse 3s ease-in-out infinite; }
+        .bar-track { background: rgba(255,255,255,0.08); border-radius: 99px; height: 10px; width: 100%; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #C06A3D, #e8956a); width: 0%; transition: width 1s cubic-bezier(0.16,1,0.3,1); }
+        .donut-ring { stroke-dasharray: 251.3; stroke-dashoffset: 251.3; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.16,1,0.3,1); }
+        .waffle-grid { display: grid; grid-template-columns: repeat(10,1fr); gap: 3px; }
+        .waffle-cell { aspect-ratio: 1; border-radius: 3px; }
+        .mouse-spotlight { position:fixed; inset:0; z-index:99; pointer-events:none; }
+    </style>
+</head>
+<body>
+<div class="mouse-spotlight"></div>
+<div class="deck">
+
+    <!-- SLIDE 1: TITLE -->
+    <div class="slide active" data-slide="1">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:500px;height:500px;top:-120px;right:-100px;background:#C06A3D;opacity:0.14;"></div>
+            <div class="blob" style="width:320px;height:320px;bottom:-80px;left:-60px;background:#0B3B3C;opacity:0.5;border:1px solid rgba(192,106,61,0.2);"></div>
+            <div class="blob" style="width:200px;height:200px;top:40%;left:10%;background:#C06A3D;opacity:0.08;"></div>
+        </div>
+        <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;"></canvas>
+        <div class="content text-center" style="max-width:860px;margin:auto;">
+            <div style="font-size:clamp(3rem,8vw,7rem);margin-bottom:1rem;animation:float 3.5s ease-in-out infinite;" class="reveal">🧱</div>
+            <h1 class="reveal" style="font-family:'Montserrat',sans-serif;font-weight:900;font-size:clamp(2rem,5vw,4rem);background:linear-gradient(135deg,#C06A3D,#e8956a,#FCFaf7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:1.2rem;">The Hidden Cost of Running<br>a Small Business in the UK</h1>
+            <p class="reveal" style="font-size:clamp(0.85rem,1.4vw,1.1rem);letter-spacing:5px;text-transform:uppercase;color:rgba(252,250,247,0.5);font-weight:500;">The Human Toll Behind the Numbers</p>
+        </div>
+    </div>
+
+    <!-- SLIDE 2: HOURS WORKED -->
+    <div class="slide" data-slide="2">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-80px;background:#C06A3D;opacity:0.10;"></div>
+            <div class="blob" style="width:250px;height:250px;bottom:-60px;left:-40px;background:#e8956a;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="text-transform:uppercase;letter-spacing:4px;font-size:0.75rem;font-weight:600;color:#C06A3D;margin-bottom:0.5rem;">Working Hours</p>
+            <h2 class="reveal" style="font-weight:800;font-size:clamp(1.6rem,3.5vw,2.6rem);margin-bottom:2rem;line-height:1.2;">Working Far Beyond the Clock</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center;">
+                <div class="reveal">
+                    <!-- Big stat -->
+                    <div style="background:rgba(192,106,61,0.10);border:1px solid rgba(192,106,61,0.2);border-radius:16px;padding:2rem;margin-bottom:1.2rem;">
+                        <div style="font-size:clamp(3.5rem,7vw,5.5rem);font-weight:900;color:#C06A3D;" class="stat-glow" data-count="46" data-suffix="+">0+</div>
+                        <div style="font-size:1rem;font-weight:600;color:#FCFaf7;margin-top:0.3rem;">hours worked per week</div>
+                        <div style="font-size:0.82rem;color:rgba(252,250,247,0.55);margin-top:0.3rem;">UK small business owner average</div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;">
+                        <div style="font-size:clamp(2rem,4vw,3rem);font-weight:900;color:#FCFaf7;" data-count="10" data-suffix=" hrs more">0 hrs more</div>
+                        <div style="font-size:0.82rem;color:rgba(252,250,247,0.55);margin-top:0.2rem;">than the typical UK employee</div>
+                    </div>
+                </div>
+                <div class="reveal">
+                    <p style="font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,247,0.45);margin-bottom:1rem;">Weekly Hours Comparison</p>
+                    <div style="display:flex;flex-direction:column;gap:1rem;">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+                                <span style="font-size:0.85rem;font-weight:600;color:#FCFaf7;">Small Business Owner</span>
+                                <span style="font-size:0.85rem;font-weight:700;color:#C06A3D;">46+ hrs</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill" data-width="92%"></div></div>
+                        </div>
+                        <div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+                                <span style="font-size:0.85rem;font-weight:600;color:#FCFaf7;">Typical Employee</span>
+                                <span style="font-size:0.85rem;font-weight:700;color:rgba(252,250,247,0.5);">~36 hrs</span>
+                            </div>
+                            <div class="bar-track"><div class="bar-fill" data-width="72%" style="background:linear-gradient(90deg,rgba(252,250,247,0.3),rgba(252,250,247,0.15));"></div></div>
+                        </div>
+                    </div>
+                    <div style="margin-top:1.5rem;padding:1rem;background:rgba(192,106,61,0.08);border-left:3px solid #C06A3D;border-radius:0 8px 8px 0;">
+                        <p style="font-size:0.85rem;color:rgba(252,250,247,0.75);line-height:1.5;">That's an extra <strong style="color:#C06A3D;">520 hours a year</strong> — equivalent to over 13 additional working weeks.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 3: ANNUAL LEAVE -->
+    <div class="slide" data-slide="3">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:400px;height:400px;top:-100px;left:-80px;background:#C06A3D;opacity:0.09;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-70px;right:-50px;background:#0B3B3C;opacity:0.3;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="text-transform:uppercase;letter-spacing:4px;font-size:0.75rem;font-weight:600;color:#C06A3D;margin-bottom:0.5rem;">Annual Leave</p>
+            <h2 class="reveal" style="font-weight:800;font-size:clamp(1.6rem,3.5vw,2.6rem);margin-bottom:2rem;line-height:1.2;">Holidays? What Holidays?</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start;">
+                <div class="reveal">
+                    <!-- Waffle for 75% -->
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:16px;padding:1.5rem;">
+                        <div style="font-size:clamp(2.5rem,5vw,4rem);font-weight:900;color:#C06A3D;" class="stat-glow">3 in 4</div>
+                        <div style="font-size:0.95rem;font-weight:600;color:#FCFaf7;margin-top:0.3rem;">take fewer than 20 days leave</div>
+                        <div style="font-size:0.78rem;color:rgba(252,250,247,0.5);margin-top:0.2rem;margin-bottom:1.2rem;">Well below the 28-day statutory entitlement</div>
+                        <div class="waffle-grid" id="waffleLeave" style="width:160px;"></div>
+                        <div style="display:flex;gap:1rem;margin-top:0.8rem;align-items:center;">
+                            <div style="display:flex;align-items:center;gap:0.4rem;"><div style="width:12px;height:12px;border-radius:3px;background:#C06A3D;"></div><span style="font-size:0.72rem;color:rgba(252,250,247,0.6);">Under 20 days (75%)</span></div>
+                            <div style="display:flex;align-items:center;gap:0.4rem;"><div style="width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,0.12);border:1px dashed rgba(255,255,255,0.2);"></div><span style="font-size:0.72rem;color:rgba(252,250,247,0.6);">25%</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal">
+                    <div style="display:flex;flex-direction:column;gap:1.2rem;">
+                        <div style="background:rgba(192,106,61,0.10);border:1px solid rgba(192,106,61,0.2);border-radius:12px;padding:1.2rem;">
+                            <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.5rem;">
+                                <span style="font-size:1.8rem;">✈️</span>
+                                <div style="font-size:clamp(1.5rem,3vw,2.2rem);font-weight:900;color:#C06A3D;">1 in 3</div>
+                            </div>
+                            <div style="font-size:0.85rem;color:#FCFaf7;font-weight:600;">have <em>never</em> managed a two-week holiday</div>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;">
+                            <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.5rem;">
+                                <span style="font-size:1.8rem;">📱</span>
+                                <div style="font-size:clamp(1.5rem,3vw,2.2rem);font-weight:900;color:#e8956a;">Nearly 1 in 4</div>
+                            </div>
+                            <div style="font-size:0.85rem;color:#FCFaf7;font-weight:600;">can't switch off even when they do go away</div>
+                            <div style="font-size:0.78rem;color:rgba(252,250,247,0.5);margin-top:0.3rem;">Of those who take a holiday</div>
+                        </div>
+                        <div style="padding:0.9rem 1.1rem;background:rgba(192,106,61,0.06);border-left:3px solid #C06A3D;border-radius:0 8px 8px 0;">
+                            <p style="font-size:0.8rem;color:rgba(252,250,247,0.7);line-height:1.5;">The UK statutory minimum is <strong style="color:#FCFaf7;">28 days</strong> including bank holidays. Most employees take it in full.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 4: BURNOUT & ILLNESS -->
+    <div class="slide" data-slide="4">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:450px;height:450px;top:-100px;right:-80px;background:#C06A3D;opacity:0.11;"></div>
+            <div class="blob" style="width:260px;height:260px;bottom:-60px;left:-40px;background:#e8956a;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="text-transform:uppercase;letter-spacing:4px;font-size:0.75rem;font-weight:600;color:#C06A3D;margin-bottom:0.5rem;">Health & Wellbeing</p>
+            <h2 class="reveal" style="font-weight:800;font-size:clamp(1.6rem,3.5vw,2.6rem);margin-bottom:2rem;line-height:1.2;">Running on Empty</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+                <!-- Burnout donut -->
+                <div class="reveal" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:16px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;text-align:center;">
+                    <svg width="150" height="150" viewBox="0 0 120 120" style="margin-bottom:0.8rem;">
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+                        <circle class="donut-ring" cx="60" cy="60" r="50" fill="none" stroke="url(#burnGrad)" stroke-width="10" data-percent="33" transform="rotate(-90 60 60)"/>
+                        <defs>
+                            <linearGradient id="burnGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#C06A3D"/>
+                                <stop offset="100%" style="stop-color:#e8956a"/>
+                            </linearGradient>
+                        </defs>
+                        <text x="60" y="55" text-anchor="middle" style="fill:#C06A3D;font-size:1.4rem;font-weight:900;font-family:'Montserrat',sans-serif;">1 in 3</text>
+                        <text x="60" y="72" text-anchor="middle" style="fill:rgba(252,250,247,0.6);font-size:0.5rem;font-family:'Montserrat',sans-serif;">small biz owners</text>
+                    </svg>
+                    <div style="font-size:1.05rem;font-weight:700;color:#FCFaf7;margin-bottom:0.3rem;">Have Experienced Burnout</div>
+                    <div style="font-size:0.78rem;color:rgba(252,250,247,0.5);">A mental and physical state of chronic exhaustion</div>
+                </div>
+
+                <!-- Working through illness -->
+                <div class="reveal" style="display:flex;flex-direction:column;gap:1rem;">
+                    <div style="background:rgba(192,106,61,0.12);border:1px solid rgba(192,106,61,0.25);border-radius:16px;padding:1.4rem;">
+                        <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;">
+                            <span style="font-size:2rem;">🤒</span>
+                            <div style="font-size:clamp(2rem,4.5vw,3.5rem);font-weight:900;color:#C06A3D;" class="stat-glow">77%</div>
+                        </div>
+                        <div style="font-size:0.95rem;font-weight:700;color:#FCFaf7;margin-bottom:0.3rem;">Work Through Illness</div>
+                        <div style="font-size:0.8rem;color:rgba(252,250,247,0.55);">More than three-quarters say they can't afford to stop — even when sick</div>
+                    </div>
+                    <!-- Horizontal bar for context -->
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem;">
+                        <p style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,247,0.4);margin-bottom:0.8rem;">The Scale of the Problem</p>
+                        <div style="display:flex;flex-direction:column;gap:0.7rem;">
+                            <div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;"><span style="font-size:0.8rem;color:rgba(252,250,247,0.75);">Work through illness</span><span style="font-size:0.8rem;font-weight:700;color:#C06A3D;">77%</span></div>
+                                <div class="bar-track"><div class="bar-fill" data-width="77%"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;"><span style="font-size:0.8rem;color:rgba(252,250,247,0.75);">Take &lt;20 days leave</span><span style="font-size:0.8rem;font-weight:700;color:#C06A3D;">75%</span></div>
+                                <div class="bar-track"><div class="bar-fill" data-width="75%"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;"><span style="font-size:0.8rem;color:rgba(252,250,247,0.75);">No two-week break</span><span style="font-size:0.8rem;font-weight:700;color:#e8956a;">33%</span></div>
+                                <div class="bar-track"><div class="bar-fill" data-width="33%" style="background:linear-gradient(90deg,#e8956a,#FCFaf7);"></div></div>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;margin-bottom:0.3rem;"><span style="font-size:0.8rem;color:rgba(252,250,247,0.75);">Can't switch off on hols</span><span style="font-size:0.8rem;font-weight:700;color:#e8956a;">24%</span></div>
+                                <div class="bar-track"><div class="bar-fill" data-width="24%" style="background:linear-gradient(90deg,#e8956a,#FCFaf7);"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE 5: SUMMARY INFOGRAPHIC -->
+    <div class="slide" data-slide="5">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:500px;height:500px;top:-120px;right:-100px;background:#C06A3D;opacity:0.13;"></div>
+            <div class="blob" style="width:300px;height:300px;bottom:-80px;left:-60px;background:#e8956a;opacity:0.08;"></div>
+            <div class="blob" style="width:200px;height:200px;top:30%;left:5%;background:#C06A3D;opacity:0.06;"></div>
+        </div>
+        <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;"></canvas>
+        <div class="content" style="max-width:1000px;">
+            <h2 class="reveal" style="font-weight:900;font-size:clamp(1.4rem,3vw,2.2rem);text-align:center;margin-bottom:0.4rem;background:linear-gradient(135deg,#C06A3D,#e8956a,#FCFaf7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">By the Numbers: UK Small Business Owners</h2>
+            <p class="reveal" style="text-align:center;font-size:0.8rem;color:rgba(252,250,247,0.45);letter-spacing:3px;text-transform:uppercase;margin-bottom:1.8rem;font-weight:500;">The Human Cost of Entrepreneurship</p>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;">
+                <div class="reveal" style="background:rgba(192,106,61,0.12);border:1px solid rgba(192,106,61,0.22);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">⏰</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#C06A3D;line-height:1;" class="stat-glow">46+</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">hrs/week</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">Average working week — <strong style="color:#C06A3D;">10 hrs more</strong> than a typical employee</div>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">🏖️</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#e8956a;line-height:1;">75%</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">under 20 days leave</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">Three-quarters take <strong style="color:#e8956a;">less than the statutory</strong> 28-day entitlement</div>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">😮‍💨</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#FCFaf7;line-height:1;">1 in 3</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">experienced burnout</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">Chronic exhaustion affecting both <strong style="color:#FCFaf7;">mental and physical</strong> health</div>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">✈️</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#C06A3D;line-height:1;">&gt;1 in 3</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">no two-week break</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">Have <strong style="color:#C06A3D;">never managed</strong> a fortnight away from the business</div>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">📱</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#e8956a;line-height:1;">24%</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">can't switch off</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">Nearly a quarter <strong style="color:#e8956a;">can't fully disconnect</strong> even when they take a holiday</div>
+                </div>
+                <div class="reveal" style="background:rgba(192,106,61,0.12);border:1px solid rgba(192,106,61,0.22);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <div style="font-size:2rem;margin-bottom:0.5rem;">🤒</div>
+                    <div style="font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:900;color:#C06A3D;line-height:1;">77%</div>
+                    <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:rgba(252,250,247,0.5);margin-top:0.3rem;">work through illness</div>
+                    <div style="font-size:0.82rem;color:rgba(252,250,247,0.75);margin-top:0.5rem;line-height:1.4;">More than three-quarters feel they <strong style="color:#C06A3D;">can't afford to stop</strong> when sick</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="nav-controls">
+    <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+    <div class="slide-dots" id="dots"></div>
+    <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+    <span class="slide-counter" id="counter">1 / 5</span>
+</div>
+
+<script>
+    let current = 1;
+    const total = document.querySelectorAll('.slide').length;
+    const dotsContainer = document.getElementById('dots');
+    const counter = document.getElementById('counter');
+    for (let i = 1; i <= total; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (i === 1 ? ' active' : '');
+        dot.onclick = () => goToSlide(i);
+        dotsContainer.appendChild(dot);
+    }
+    function goToSlide(n) {
+        const prev = document.querySelector('.slide.active');
+        const next = document.querySelector(`.slide[data-slide="${n}"]`);
+        if (prev) prev.classList.remove('active');
+        if (next) { next.classList.add('active'); animateSlide(next); }
+        current = n; updateNav();
+    }
+    function changeSlide(dir) { let next = current + dir; if (next < 1) next = total; if (next > total) next = 1; goToSlide(next); }
+    function updateNav() {
+        document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === current));
+        counter.textContent = current + ' / ' + total;
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); } });
+    let touchX = 0;
+    document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+    document.addEventListener('touchend', e => { const d = touchX - e.changedTouches[0].clientX; if (Math.abs(d) > 50) changeSlide(d > 0 ? 1 : -1); });
+
+    function animateSlide(slide) {
+        slide.querySelectorAll('.reveal').forEach((el, i) => {
+            el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(20px)';
+            el.offsetHeight;
+            const delay = i * 0.08;
+            el.style.transition = `opacity 0.35s ease ${delay}s, transform 0.35s ease ${delay}s`;
+            el.style.opacity = '1'; el.style.transform = 'translateY(0)';
+        });
+        animateEffects(slide);
+    }
+
+    function animateEffects(slide) {
+        // counters
+        slide.querySelectorAll('[data-count]:not(.counted)').forEach(el => {
+            el.classList.add('counted');
+            const target = parseInt(el.dataset.count);
+            const suffix = el.dataset.suffix || '';
+            let cur = 0; const step = target / 40;
+            const t = setInterval(() => { cur += step; if (cur >= target) { cur = target; clearInterval(t); } el.textContent = Math.round(cur) + suffix; }, 30);
+        });
+        // bar fills
+        slide.querySelectorAll('.bar-fill:not(.fill-init)').forEach((bar, i) => {
+            bar.classList.add('fill-init');
+            bar.style.width = '0%'; bar.offsetHeight;
+            setTimeout(() => { bar.style.width = bar.dataset.width; }, 200 + i * 80);
+        });
+        // donut rings
+        slide.querySelectorAll('.donut-ring:not(.ring-init)').forEach(ring => {
+            ring.classList.add('ring-init');
+            ring.style.strokeDashoffset = '251.3'; ring.offsetHeight;
+            setTimeout(() => { ring.style.strokeDashoffset = 251.3 - (parseInt(ring.dataset.percent) / 100) * 251.3; }, 300);
+        });
+        // waffle
+        const waffleEl = slide.querySelector('#waffleLeave');
+        if (waffleEl && !waffleEl.classList.contains('waf-init')) {
+            waffleEl.classList.add('waf-init');
+            for (let i = 0; i < 100; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'waffle-cell';
+                cell.style.background = i < 75 ? '#C06A3D' : 'rgba(255,255,255,0.10)';
+                cell.style.border = i >= 75 ? '1px dashed rgba(255,255,255,0.18)' : 'none';
+                cell.style.opacity = '0';
+                cell.style.transition = `opacity 0.3s ease ${(i * 8)}ms`;
+                waffleEl.appendChild(cell);
+                setTimeout(() => { cell.style.opacity = '1'; }, 100 + i * 8);
+            }
+        }
+    }
+
+    // Mouse spotlight
+    document.addEventListener('mousemove', e => {
+        const s = document.querySelector('.mouse-spotlight');
+        if (s) s.style.background = `radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(192,106,61,0.06), transparent 40%)`;
+    });
+
+    // Particles
+    window.initParticles = function(canvas, opts) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth || window.innerWidth;
+        canvas.height = canvas.offsetHeight || window.innerHeight;
+        const interactive = opts.interactive !== false;
+        const count = opts.count || 30;
+        let mx = -9999, my = -9999;
+        const particles = Array.from({length: count}, () => ({
+            x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+            size: Math.random() * 2 + 0.5, alpha: Math.random() * 0.3 + 0.05
+        }));
+        if (interactive) { canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }); canvas.addEventListener('mouseleave', () => { mx = -9999; my = -9999; }); }
+        (function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                if (interactive) { const dx = p.x - mx, dy = p.y - my, d = Math.sqrt(dx*dx+dy*dy); if (d < 120) { const f = (120-d)/120*2; p.vx += dx/d*f*0.1; p.vy += dy/d*f*0.1; } }
+                p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(192,106,61,${p.alpha})`; ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        })();
+    };
+    document.querySelectorAll('.particle-canvas').forEach(c => initParticles(c, {interactive: true, count: 50}));
+    document.querySelectorAll('.particle-canvas-ambient').forEach(c => initParticles(c, {interactive: false, count: 18}));
+
+    animateSlide(document.querySelector('.slide.active'));
+</script>
+</body>
+</html>
